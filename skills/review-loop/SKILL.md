@@ -6,35 +6,34 @@ description: Use when the user says "review loop", or before filing any PR.
 # review-loop
 
 This is a workflow for making your code changes more correct before (or
-sometimes after) filing a pull request. tl;dr - have a reviewer model from the
-table below review your code in a loop.
+sometimes after) filing a pull request. tl;dr - have the reviewer models in the
+table below review your code in parallel.
 
-Make the most minimal possible changes to appease the reviewer. Be careful
+Make the most minimal possible changes to appease the reviewers. Be careful
 of scope creep and don't be scared to push back.
 
 ## Reviewers
 
-Use the first row unless the user names another reviewer. Match the model
-by name in the capabilities list. Do not hardcode a model ID.
+Run every row in parallel unless the user names specific reviewer(s). Match
+each model by name in the capabilities list (use `search` if omitted). Do not
+hardcode a model ID.
 
-| Reviewer | Provider | Model    | Effort |
-| -------- | -------- | -------- | ------ |
-| Opus 5.5 | Claude   | Opus 5.5 | high   |
+| Reviewer      | Provider | Model         | Effort |
+| ------------- | -------- | ------------- | ------ |
+| Opus 5.5      | Claude   | Opus 5.5      | high   |
+| Gemini 4 Neon | OpenCode | Gemini 4 Neon | xhigh  |
 
-If the chosen reviewer is not offered, report the blocker. Do not
+If any selected reviewer is not offered, report the blocker. Do not
 substitute a model.
 
 ## Budget
 
-- Default: 3 rounds total. Round 1 is full. Later rounds check only
-  changed code and open findings.
-- Extend to 5 only for security, permissions, auth, data loss, or
-  state/concurrency, while a blocker or should stays open with evidence. Or when
-  the user asks.
-- Stop early if a round returns only nits. Declined nits and comment,
-  doc, or format-only fixes need no new round.
-- One reviewer only. The reviewer must not start subagents or reviewers.
-- Keep a ledger: id, severity, outcome, usage if returned. Never guess it.
+- Max: 1 round total. Run one full review across all selected reviewers in
+  parallel. Do not start another round unless the user explicitly asks.
+- Only the selected reviewers run. Reviewers must not start subagents or
+  other reviewers.
+- Keep a ledger: reviewer, id, severity, outcome, usage if returned. Never
+  guess it.
 
 ## 1. Scope
 
@@ -51,29 +50,33 @@ Find the base after `git fetch origin`:
   the user names, or `HEAD` for uncommitted changes only.
 
 The change is base to working tree in those paths, with untracked files.
-Use one diff command all rounds. State intent and out-of-scope in 1-2
+Use one diff command for all reviewers. State intent and out-of-scope in 1-2
 sentences. Run covering checks. Do not send code this change breaks. Note
 missing or pre-failing checks in the brief.
 
-## 2. Start the reviewer
+## 2. Start the reviewers
 
-In T3, call `orchestrator_capabilities`. Pick the reviewer's provider and
-model from the table, and set its effort in `target.options`. Record
-provider, model, and effort only if exposed. Use `delegate_task` every round
-(`role: "review"`, `mode: "async"`). Save `taskId`. New `clientRequestId` per
-round. `childThreadId` is storage, not the next target. Do not use
-`t3_thread_send`, `create_threads`, or `t3_thread_launch` for review.
+In T3, call `orchestrator_capabilities`. For each selected reviewer, pick its
+provider and model from the table, and set its effort using the model's
+exposed option (such as `effort` or `variant`) in `target.options`. Record
+provider, model, and effort only if exposed. Start all selected reviewers in
+parallel with `delegate_task` (`role: "review"`, `mode: "async"`). Save each
+`taskId` and use a unique `clientRequestId` per call. `childThreadId` is
+storage, not a target. Do not use `t3_thread_send`, `create_threads`, or
+`t3_thread_launch` for review.
 
 If T3 tools are not listed, try one direct capability call. Outside T3, use
-a native subagent that runs the reviewer's model and effort, and keep its ID.
-In Claude Code, that is the `Agent` tool with the reviewer's model and effort.
-If no route runs the reviewer, report the blocker. Do not substitute a model.
+native subagents that run each reviewer's model and effort, and keep their
+IDs. In Claude Code, that is the `Agent` tool with the reviewer's model and
+effort. If no route runs a selected reviewer, report the blocker. Do not
+substitute a model.
 
-Do not edit scoped files while review runs. Wait for the notice. Do not
-poll or start a second reviewer. Timeout, error, or no reply is not
-approval. On failure, cancel, verify stop, restart with the ledger.
+Do not edit scoped files while any review is running. Wait for all reviewers
+to finish. Do not poll or start extra reviewers beyond the selected set.
+Timeout, error, or no reply is not approval. If a reviewer fails, cancel it,
+verify stop, and retry that reviewer once.
 
-Round 1 brief (T3 children get no history):
+Review brief (T3 children get no history):
 
 ```
 Review only. Do not edit, commit, push, comment on PRs, or start subagents.
@@ -91,8 +94,9 @@ S1 [blocker|should|nit] <file>:<line> <claim>. Fix: <suggestion> (stable ids)
 
 ## 3. Answer findings
 
-Check each finding and severity yourself. Another path, rare case, or
-small cost is a nit, whatever label it came with.
+Wait until all reviewers have returned, then consolidate and deduplicate
+overlapping findings. Check each finding and severity yourself. Another path,
+rare case, or small cost is a nit, whatever label it came with.
 
 - Agree: smallest fix. Prefer delete or narrow over new lock, cache,
   helper, or option. Fix the case that happened. Add one focused test
@@ -100,28 +104,26 @@ small cost is a nit, whatever label it came with.
 - Disagree: say why, with evidence (file:line, test, output).
 - Out of scope or nit: decline in one line. List as follow-up.
 
-Update the ledger. Re-run checks and `git diff --shortstat <base>`. If
-review grew the diff, cut first. Do not agree just to end the loop.
+Update the ledger (tag each finding with its reviewer). Re-run covering
+checks and `git diff --shortstat <base>`. If review grew the diff, cut first.
+Do not agree just to rush through review.
 
-## 4. Next round
+## 4. Stop and ship
 
-Start one only if budget remains and a blocker or should is open, behavior code
-changed, or approval does not cover the current behavior diff. Use a fresh
-`delegate_task` in T3, or follow up the saved native ID. Send the round 1 brief,
-the ledger (`fixed:` / `disagree:` / `declined:` + evidence), the same base
-diff, and the change since last round. Tell the reviewer: open ids and changed
-code only. Mark each old id `resolved` or `still open: <reason>`.
+Max budget is 1 round. Do not start a second round unless the user explicitly
+asks (if they do, send the brief, ledger, base diff, and changes since round
+1, and ask reviewers to check open ids and changed code only).
 
-## 5. Stop and ship
+Done: every selected reviewer completed round 1, all agreed blockers and
+shoulds are fixed with passing checks, no blocker or should remains disputed,
+and you have no concern of your own. Disputed: a blocker or should stays
+disagreed, or a reviewer failed to complete. Show both sides in 2-3 lines
+each with evidence. The user decides. A missing or failed review is not
+approval.
 
-Agreed: APPROVE on the current behavior diff, no blocker or should open,
-no concern of your own. Stuck: an item stays disputed after two replies,
-or budget ends. Show both sides in 2-3 lines each. The user decides.
-Budget end is not approval.
+Do not push during review. Push after completion only if the user asked to
+push, ship, or update the PR.
 
-Do not push during the loop. Push after agreement only if the user asked
-to push, ship, or update the PR.
-
-Report: rounds, reviewer and model, what the reviewer changed, diff size
-before/after, fixed and declined findings with reasons, usage if exposed
-(else say not), pushed or not.
+Report: reviewers and models, verdicts, what review changed, diff size
+before/after, fixed, disputed, and declined findings with reasons, usage if
+exposed (else say not), pushed or not.

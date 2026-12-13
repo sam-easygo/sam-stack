@@ -37,7 +37,7 @@ These skills come from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/9
 - `leaving-pr-comments`: unchanged.
 - `babysit-pr`: changed to drop the Macroscope and CodeRabbit notes, and so `pr-wait` exits on PRs without CI or review bots.
 - `file-pr`: changed to write PR descriptions with `pr-description` and to run `review-loop` first.
-- `review-loop`: from tstack's `sol-loop`. Renamed, and changed to pick its reviewer from a table instead of always using Sol, to run before any PR, and to not add a review note to the PR.
+- `review-loop`: from tstack's `sol-loop`. Renamed, and changed to run all reviewers in a table in parallel for 1 round max instead of looping on Sol, to run before any PR, and to not add a review note to the PR.
 - `full-stop`: merged with tstack's `full-send` into one skill, without permission to merge.
 
 This skill comes from [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd/tree/1ecea19/skills/i-have-adhd) at commit `1ecea19`, under the MIT license in [`licenses/i-have-adhd-LICENSE`](licenses/i-have-adhd-LICENSE):
