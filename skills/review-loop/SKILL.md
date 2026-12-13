@@ -20,7 +20,7 @@ hardcode a model ID.
 
 | Reviewer      | Provider | Model         | Effort |
 | ------------- | -------- | ------------- | ------ |
-| Opus 5.5      | Claude   | Opus 5.5      | high   |
+| Opus 5.5      | Claude   | Opus 5.5      | xhigh  |
 | Gemini 4 Neon | OpenCode | Gemini 4 Neon | xhigh  |
 
 If any selected reviewer is not offered, report the blocker. Do not
