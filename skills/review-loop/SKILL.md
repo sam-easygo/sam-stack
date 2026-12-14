@@ -18,13 +18,16 @@ Run every row in parallel unless the user names specific reviewer(s). Match
 each model by name in the capabilities list (use `search` if omitted). Do not
 hardcode a model ID.
 
-| Reviewer      | Provider | Model         | Effort |
-| ------------- | -------- | ------------- | ------ |
-| Opus 5.5      | Claude   | Opus 5.5      | xhigh  |
-| Gemini 4 Neon | OpenCode | Gemini 4 Neon | xhigh  |
+| Reviewer      | Preferred provider | Model         | Effort |
+| ------------- | ------------------ | ------------- | ------ |
+| Opus 5.5      | Claude             | Opus 5.5      | xhigh  |
+| Gemini 4 Neon | Antigravity        | Gemini 4 Neon | xhigh  |
 
-If any selected reviewer is not offered, report the blocker. Do not
-substitute a model.
+For Gemini 4 Neon, prefer Antigravity. If Antigravity is unavailable or
+does not offer Neon on this machine, use Gemini 4 Neon through OpenCode.
+Run Neon once through the selected provider. Honor explicit provider choices.
+If no allowed provider offers a selected reviewer, report the blocker.
+Do not substitute a model.
 
 ## Budget
 
@@ -57,8 +60,8 @@ missing or pre-failing checks in the brief.
 ## 2. Start the reviewers
 
 In T3, call `orchestrator_capabilities`. For each selected reviewer, pick its
-provider and model from the table, and set its effort using the model's
-exposed option (such as `effort` or `variant`) in `target.options`. Record
+provider and model as described above, and set its effort using the model's
+exposed option (such as `thought_level`, `effort` or `variant`) in `target.options`. Record
 provider, model, and effort only if exposed. Start all selected reviewers in
 parallel with `delegate_task` (`role: "review"`, `mode: "async"`). Save each
 `taskId` and use a unique `clientRequestId` per call. `childThreadId` is
