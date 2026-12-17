@@ -18,14 +18,16 @@ Run every row in parallel unless the user names specific reviewer(s). Match
 each model by name in the capabilities list (use `search` if omitted). Do not
 hardcode a model ID.
 
-| Reviewer      | Preferred provider | Model         | Effort |
-| ------------- | ------------------ | ------------- | ------ |
-| Opus 5.5      | Claude             | Opus 5.5      | xhigh  |
-| Gemini 4 Neon | Antigravity        | Gemini 4 Neon | xhigh  |
+| Reviewer      | Preferred provider        | Model         | Effort |
+| ------------- | ------------------------- | ------------- | ------ |
+| Opus 5.5      | Claude                    | Opus 5.5      | xhigh  |
+| Gemini 4 Neon | Antigravity or OpenRouter | Gemini 4 Neon | xhigh  |
 
-For Gemini 4 Neon, prefer Antigravity. If Antigravity is unavailable or
-does not offer Neon on this machine, use Gemini 4 Neon through OpenCode.
-Run Neon once through the selected provider. Honor explicit provider choices.
+For Neon, honor explicit provider choices. At work use OpenRouter, directly
+or through a route that identifies OpenRouter. Elsewhere prefer Antigravity,
+then OpenRouter. Outside work, required reviews can also use another
+OpenCode route to Neon as a last resort.
+Run Neon once through the selected provider.
 If no allowed provider offers a selected reviewer, report the blocker.
 Do not substitute a model.
 
@@ -78,6 +80,10 @@ Do not edit scoped files while any review is running. Wait for all reviewers
 to finish. Do not poll or start extra reviewers beyond the selected set.
 Timeout, error, or no reply is not approval. If a reviewer fails, cancel it,
 verify stop, and retry that reviewer once.
+
+For runtime changes, include a performance check in Neon's normal review
+brief when Neon is selected. Ask for concrete costs in the affected paths.
+This covers the routine performance pass without adding a reviewer or round.
 
 Review brief (T3 children get no history):
 
